@@ -1,0 +1,457 @@
+@import 'tailwindcss';
+
+/* Dark mode `class` strategiyasi orqali boshqariladi (html.dark). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------------------------------------------------------------------------
+   Dizayn tokenlari — bitta manba. Yorugʻ rejim :root da, qorongʻi rejim .dark da.
+   Barcha komponentlar faqat shu semantik nomlardan foydalanadi.
+--------------------------------------------------------------------------- */
+:root {
+  --app-bg: oklch(0.985 0.002 265);
+  --app-bg-accent: oklch(0.967 0.006 265);
+  --surface: oklch(1 0 0);
+  --surface-2: oklch(0.975 0.003 265);
+  --surface-3: oklch(0.955 0.005 265);
+  --border: oklch(0.917 0.005 265);
+  --border-strong: oklch(0.86 0.007 265);
+  --fg: oklch(0.21 0.014 265);
+  --fg-muted: oklch(0.52 0.012 265);
+  --fg-subtle: oklch(0.645 0.012 265);
+
+  --primary: oklch(0.55 0.21 273);
+  --primary-hover: oklch(0.49 0.21 273);
+  --primary-fg: oklch(1 0 0);
+  --primary-soft: oklch(0.955 0.025 273);
+  --primary-soft-fg: oklch(0.45 0.19 273);
+  /* `text-primary` (matn va ikonka). Odatda asosiy rangning o'zi; NYFF da sariq oq fonda o'qilmagani uchun to'qroq. */
+  --primary-text: var(--primary);
+
+  --success: oklch(0.6 0.15 155);
+  --success-soft: oklch(0.955 0.04 155);
+  --success-soft-fg: oklch(0.44 0.13 155);
+
+  --warning: oklch(0.72 0.16 72);
+  --warning-soft: oklch(0.96 0.05 82);
+  --warning-soft-fg: oklch(0.5 0.13 62);
+
+  --danger: oklch(0.585 0.215 20);
+  --danger-hover: oklch(0.52 0.215 20);
+  --danger-soft: oklch(0.955 0.03 20);
+  --danger-soft-fg: oklch(0.48 0.19 20);
+
+  --info: oklch(0.62 0.15 230);
+  --info-soft: oklch(0.955 0.03 230);
+  --info-soft-fg: oklch(0.45 0.13 230);
+
+  --ring: oklch(0.55 0.21 273 / 0.35);
+  --overlay: oklch(0.21 0.014 265 / 0.45);
+
+  /* Sahifa fonidagi ikkinchi yorug'lik. Tizim rangi o'zgarganda u ham mos tonga o'tadi. */
+  --app-glow: oklch(0.955 0.03 230);
+
+  --shadow-color: 265 20% 40%;
+
+  /* Mavzuga qarab o'zgaradigan shakl qiymatlari (NYFF — pastda). */
+  --ui-font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --ui-radius-card: 0.875rem;
+  --ui-shadow-soft: 0 1px 2px hsl(var(--shadow-color) / 0.06), 0 1px 3px hsl(var(--shadow-color) / 0.05);
+  /* Kartochka (panel, jadval, oyna) chegarasi — NYFF da ko'rinmaydi, kartochkani fon ajratadi. */
+  --card-border: var(--border);
+}
+
+.dark {
+  --app-bg: oklch(0.165 0.008 265);
+  --app-bg-accent: oklch(0.185 0.01 265);
+  --surface: oklch(0.205 0.011 265);
+  --surface-2: oklch(0.235 0.012 265);
+  --surface-3: oklch(0.27 0.013 265);
+  --border: oklch(0.29 0.013 265);
+  --border-strong: oklch(0.36 0.015 265);
+  --fg: oklch(0.965 0.003 265);
+  --fg-muted: oklch(0.72 0.014 265);
+  --fg-subtle: oklch(0.6 0.014 265);
+
+  --primary: oklch(0.65 0.19 273);
+  --primary-hover: oklch(0.71 0.18 273);
+  --primary-fg: oklch(0.15 0.02 273);
+  --primary-soft: oklch(0.65 0.19 273 / 0.16);
+  --primary-soft-fg: oklch(0.8 0.12 273);
+
+  --success: oklch(0.7 0.15 155);
+  --success-soft: oklch(0.7 0.15 155 / 0.16);
+  --success-soft-fg: oklch(0.82 0.13 155);
+
+  --warning: oklch(0.78 0.15 72);
+  --warning-soft: oklch(0.78 0.15 72 / 0.16);
+  --warning-soft-fg: oklch(0.86 0.12 82);
+
+  --danger: oklch(0.65 0.2 20);
+  --danger-hover: oklch(0.7 0.2 20);
+  --danger-soft: oklch(0.65 0.2 20 / 0.16);
+  --danger-soft-fg: oklch(0.8 0.14 20);
+
+  --info: oklch(0.7 0.14 230);
+  --info-soft: oklch(0.7 0.14 230 / 0.16);
+  --info-soft-fg: oklch(0.83 0.11 230);
+
+  --ring: oklch(0.65 0.19 273 / 0.45);
+  --overlay: oklch(0.12 0.01 265 / 0.65);
+
+  --app-glow: oklch(0.7 0.14 230 / 0.16);
+
+  --shadow-color: 265 40% 2%;
+}
+
+/* ---------------------------------------------------------------------------
+   NYFF mavzusi (ilovaning standart mavzusi) — ReactJS_NYFF admin panelining "GoMeal" ko'rinishi: Poppins
+   shrifti (kirill — Montserrat), och kulrang fon, chegarasiz va soyasiz oq kartochkalar, kattaroq yumaloqlik,
+   qora header, taksi sarig'i aksent. Yoqiladi: <html data-theme="nyff"> (src/theme/appearance.ts);
+   yuqoridagi `:root` / `.dark` tokenlari — "Klassik" mavzu.
+   Komponentlardagi farqlar — `nyff:` varianti bilan. Holat ranglari (success/warning/danger/info) o'zgarmaydi.
+--------------------------------------------------------------------------- */
+@custom-variant nyff (&:where([data-theme='nyff'], [data-theme='nyff'] *));
+
+:root[data-theme='nyff'] {
+  --ui-font-sans: 'Poppins', 'Montserrat Variable', ui-sans-serif, system-ui, sans-serif;
+  --ui-radius-card: 16px;
+  --ui-shadow-soft: 0 0 #0000;
+  /* tugma va maydon — 10px, kichik belgi — 8px, menyu va oyna — kartochka bilan bir xil */
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 16px;
+}
+
+/* Yorug' rejim. `.nyff-paper` — qora yuza ustidagi oq kartochka (kirish oynasi). */
+:root[data-theme='nyff'],
+:root[data-theme='nyff'] .nyff-paper {
+  --app-bg: #f3f3f3;
+  --app-bg-accent: #ebebeb;
+  --surface: #ffffff;
+  --surface-2: #f5f5f5;
+  --surface-3: #e5e5e5;
+  --border: #e5e5e5;
+  --border-strong: #d4d4d4;
+  --card-border: transparent;
+  --fg: #171717;
+  --fg-muted: #525252;
+  --fg-subtle: #737373;
+
+  /* taksi sarig'i — to'ldirish; oq fondagi matn uchun uning to'q tusi (brand-700) */
+  --primary: #f9b406;
+  --primary-hover: #eba800;
+  --primary-fg: #121212;
+  --primary-soft: #fff8e1;
+  --primary-soft-fg: #8a6500;
+  --primary-text: #8a6500;
+
+  --ring: rgb(249 180 6 / 0.35);
+  --overlay: rgb(0 0 0 / 0.5);
+  --app-glow: transparent;
+  --shadow-color: 0 0% 7%;
+}
+
+:root.dark[data-theme='nyff'],
+:root.dark[data-theme='nyff'] .nyff-paper {
+  --app-bg: #0f0f0f;
+  --app-bg-accent: #141414;
+  --surface: #1a1a1a;
+  --surface-2: #222222;
+  --surface-3: #2a2a2a;
+  --border: #2e2e2e;
+  --border-strong: #3d3d3d;
+  --card-border: transparent;
+  --fg: #f5f5f5;
+  --fg-muted: #a3a3a3;
+  --fg-subtle: #858585;
+
+  --primary: #f9b406;
+  --primary-hover: #ffc20e;
+  --primary-fg: #121212;
+  --primary-soft: rgb(249 180 6 / 0.14);
+  --primary-soft-fg: #ffd54a;
+  --primary-text: #f9b406;
+
+  --ring: rgb(249 180 6 / 0.4);
+  --overlay: rgb(0 0 0 / 0.65);
+  --app-glow: transparent;
+  --shadow-color: 0 0% 0%;
+}
+
+/* Qora yuza (header, kirish ekrani) — NYFF dagi `coal`: ichidagi komponentlar shu tokenlar bilan chiziladi. */
+:root[data-theme='nyff'] .nyff-coal {
+  --app-bg: #121212;
+  --surface: #1c1c1c;
+  --surface-2: #262626;
+  --surface-3: #2e2e2e;
+  --border: #2e2e2e;
+  --border-strong: #3d3d3d;
+  --card-border: transparent;
+  --fg: #ffffff;
+  --fg-muted: rgb(255 255 255 / 0.8);
+  --fg-subtle: rgb(255 255 255 / 0.5);
+  --primary-soft: rgb(249 180 6 / 0.14);
+  --primary-soft-fg: #ffd54a;
+  --primary-text: #f9b406;
+  --shadow-color: 0 0% 0%;
+  color: var(--fg);
+  color-scheme: dark;
+}
+
+/* Fon tekis (yorug'lik dog'larisiz); fokus — qora (sariq oq fonda ko'rinmaydi); belgilash — sariq. */
+:root[data-theme='nyff'] body {
+  background-image: none;
+}
+:root[data-theme='nyff'] :focus-visible {
+  outline-color: var(--fg);
+}
+:root[data-theme='nyff'] ::selection {
+  background: #ffe080;
+  color: #0a0a0a;
+}
+
+/* ---------------------------------------------------------------------------
+   Tokenlarni Tailwind utilitalariga bogʻlash: bg-surface, text-muted, border-line …
+--------------------------------------------------------------------------- */
+@theme inline {
+  --color-app: var(--app-bg);
+  --color-app-accent: var(--app-bg-accent);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-line-card: var(--card-border);
+
+  --color-fg: var(--fg);
+  --color-muted: var(--fg-muted);
+  --color-subtle: var(--fg-subtle);
+
+  --color-primary: var(--primary);
+  /* faqat `text-primary` uchun (bg/border-primary — `--color-primary`) */
+  --text-color-primary: var(--primary-text);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-fg: var(--primary-fg);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-fg: var(--primary-soft-fg);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-soft-fg: var(--success-soft-fg);
+
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-soft-fg: var(--warning-soft-fg);
+
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-soft-fg: var(--danger-soft-fg);
+
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-soft-fg: var(--info-soft-fg);
+
+  --color-overlay: var(--overlay);
+
+  --font-sans: var(--ui-font-sans);
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+
+  --radius-card: var(--ui-radius-card);
+
+  --shadow-soft: var(--ui-shadow-soft);
+  --shadow-raised: 0 2px 4px hsl(var(--shadow-color) / 0.06), 0 8px 20px -6px hsl(var(--shadow-color) / 0.12);
+  --shadow-pop: 0 4px 8px hsl(var(--shadow-color) / 0.07), 0 16px 40px -10px hsl(var(--shadow-color) / 0.2);
+
+  --animate-fade-in: fade-in 0.18s ease-out;
+  --animate-pop-in: pop-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-slide-up: slide-up 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-indeterminate: indeterminate 1.15s ease-in-out infinite;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+}
+@keyframes indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Asosiy qatlam
+--------------------------------------------------------------------------- */
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    /* Kichikroq, zich UI — 14px asos oʻlchov. */
+    font-size: 14px;
+    line-height: 1.55;
+    font-family: var(--ui-font-sans);
+    color: var(--fg);
+    background-color: var(--app-bg);
+    background-image: radial-gradient(900px 420px at 12% -8%, var(--primary-soft), transparent 60%),
+      radial-gradient(760px 380px at 96% 2%, var(--app-glow), transparent 62%);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-synthesis-weight: none;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    color: var(--fg);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    margin: 0;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  /* Fokus halqasi butun ilova boʻylab bir xil. */
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--primary-soft);
+    color: var(--primary-soft-fg);
+  }
+
+  /* Ingichka, tizimga mos skrollbar. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 9999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--fg-subtle);
+    background-clip: content-box;
+  }
+
+  /* Raqamli maydonlardagi oʻq tugmalarini olib tashlash. */
+  input[type='number']::-webkit-outer-spin-button,
+  input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer utilities {
+  /* Sonlar ustunlari tik turishi uchun. */
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Chop etishda faqat mazmun qolsin. */
+  @media print {
+    .no-print {
+      display: none !important;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   HR qo'shimchalari
+--------------------------------------------------------------------------- */
+@theme inline {
+  --animate-slide-in-right: slide-in-right 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-toast-in: toast-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes slide-in-right {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+/* Chop etish: faqat `.print-area` qoladi (xodim profili). */
+.print-area {
+  display: none;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  body {
+    background: #fff !important;
+    background-image: none !important;
+  }
+  body > *:not(.print-area) {
+    display: none !important;
+  }
+  .print-area {
+    display: block !important;
+    color: #000;
+  }
+}
