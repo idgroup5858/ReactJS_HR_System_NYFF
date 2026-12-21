@@ -66,7 +66,9 @@ export default function EventsTab() {
           [t('Vaqt')]: event.time,
           [t('Tabel')]: event.employeeNo,
           [t('Xodim')]: event.staffName ?? t("Noma'lum xodim"),
-          [t('Hodisa')]: event.label || td('attendanceStatus', event.status),
+          [t('Hodisa')]: event.ignored
+            ? t('Hisobga olinmadi (tugma bosilmagan)')
+            : event.label || td('attendanceStatus', event.status),
           [t('Qurilma')]: event.deviceName,
           [t('Manba')]: td('eventSource', event.source),
         })),
@@ -159,7 +161,7 @@ export default function EventsTab() {
             </thead>
             <tbody>
               {events.data.items.map((event) => (
-                <tr key={event.id}>
+                <tr key={event.id} className={event.ignored ? 'opacity-60' : undefined}>
                   <td>
                     <EventStaffPhoto event={event} />
                   </td>
@@ -177,8 +179,17 @@ export default function EventsTab() {
                   </td>
                   <td>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <AttendanceStatusBadge status={event.status} label={event.label} />
-                      {event.rawStatus === null && (
+                      {event.ignored ? (
+                        <Badge
+                          bg="neutral"
+                          title={t("Terminal tugma rejimida, lekin tugma bosilmagan — davomat, oylik va Telegramga ta'sir qilmaydi")}
+                        >
+                          {t('Hisobga olinmadi')}
+                        </Badge>
+                      ) : (
+                        <AttendanceStatusBadge status={event.status} label={event.label} />
+                      )}
+                      {event.rawStatus === null && !event.ignored && (
                         <Badge bg="neutral" title={t("Terminalda tugma bosilmagan — yo'nalish navbat bilan aniqlandi")}>
                           {t('avto')}
                         </Badge>

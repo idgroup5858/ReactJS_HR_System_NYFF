@@ -27,12 +27,19 @@ const EVENT_MODE_OPTIONS: { value: TelegramEventMode; label: string; hint: strin
   {
     value: 'all',
     label: t('Barcha hodisalarni yuborish'),
-    hint: t("Har bir kirish va chiqish (tushlik, qo'shimcha ish ham) alohida xabar bo'lib keladi."),
+    hint: t("Har bir Kirish va Chiqish, tushlik va qo'shimcha ish ham alohida xabar bo'lib keladi."),
   },
   {
-    value: 'first',
-    label: t('Faqat ishga kelganidagi birinchi hodisani'),
-    hint: t("Har bir xodim uchun kuniga bitta xabar — o'sha kundagi birinchi hodisasi. To'lov va ruxsat xabarlariga ta'sir qilmaydi."),
+    value: 'check',
+    label: t('Faqat Kirish va Chiqish'),
+    hint: t("Terminalda Kirish yoki Chiqish bosilganda xabar keladi. Tushlik va qo'shimcha ish yuborilmaydi."),
+  },
+  {
+    value: 'daily',
+    label: t('Kuniga bir marta Kirish va Chiqish'),
+    hint: t(
+      "Har bir xodim uchun kuniga ko'pi bilan 2 ta xabar: kunning birinchi Kirishi va birinchi Chiqishi. Keyingi bosishlar, tushlik va qo'shimcha ish yuborilmaydi.",
+    ),
   },
 ]
 

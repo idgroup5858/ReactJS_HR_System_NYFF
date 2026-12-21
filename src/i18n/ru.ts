@@ -575,11 +575,19 @@ const ru: Record<string, string> = {
   // Telegram: kelib-ketish xabarlari rejimi
   "Kelib-ketish xabarlari": "Уведомления о приходах и уходах",
   "Barcha hodisalarni yuborish": "Отправлять все события",
-  "Har bir kirish va chiqish (tushlik, qo'shimcha ish ham) alohida xabar bo'lib keladi.":
-    "Каждый приход и уход (включая обед и сверхурочную работу) приходит отдельным сообщением.",
-  "Faqat ishga kelganidagi birinchi hodisani": "Только первое событие при приходе на работу",
-  "Har bir xodim uchun kuniga bitta xabar — o'sha kundagi birinchi hodisasi. To'lov va ruxsat xabarlariga ta'sir qilmaydi.":
-    "Одно сообщение в день на сотрудника — его первое событие за день. На уведомления о выплатах и отгулах не влияет.",
+  "Har bir Kirish va Chiqish, tushlik va qo'shimcha ish ham alohida xabar bo'lib keladi.":
+    "Каждый «Вход» и «Выход», а также обед и сверхурочная работа приходят отдельным сообщением.",
+  "Faqat Kirish va Chiqish": "Только «Вход» и «Выход»",
+  "Terminalda Kirish yoki Chiqish bosilganda xabar keladi. Tushlik va qo'shimcha ish yuborilmaydi.":
+    "Сообщение приходит, когда на терминале нажата кнопка «Вход» или «Выход». Обед и сверхурочная работа не отправляются.",
+  "Kuniga bir marta Kirish va Chiqish": "«Вход» и «Выход» один раз в день",
+  "Har bir xodim uchun kuniga ko'pi bilan 2 ta xabar: kunning birinchi Kirishi va birinchi Chiqishi. Keyingi bosishlar, tushlik va qo'shimcha ish yuborilmaydi.":
+    "Не более 2 сообщений в день на сотрудника: первый «Вход» и первый «Выход» за день. Повторные нажатия, обед и сверхурочная работа не отправляются.",
+  // Hodisalar: tugma rejimidagi terminalda tugma bosilmagan hodisa
+  "Hisobga olinmadi": "Не учтено",
+  "Hisobga olinmadi (tugma bosilmagan)": "Не учтено (кнопка не нажата)",
+  "Terminal tugma rejimida, lekin tugma bosilmagan — davomat, oylik va Telegramga ta'sir qilmaydi":
+    "Терминал работает с кнопками, но кнопка не нажата — не влияет на посещаемость, зарплату и Telegram",
   // NYFF markazi (Sozlamalar → "NYFF")
   "NYFF": "NYFF",
   "New York Fast Food markazi — kassir smenasi uchun Kirish / Chiqish hodisalari":

@@ -214,6 +214,8 @@ export interface AccessEvent {
   staffPhotoVersion: number
   status: AttendanceStatus
   rawStatus: AttendanceStatus | null
+  /** Hisobga olinmagan: terminal tugma rejimida, lekin tugma bosilmagan (davomat va Telegramga ta'sir qilmaydi). */
+  ignored: boolean
   label: string | null
   deviceId: number
   deviceName: string
@@ -418,14 +420,14 @@ export interface TelegramSubscriber {
   createdAt: string
 }
 
-export type TelegramEventMode = 'all' | 'first'
+export type TelegramEventMode = 'all' | 'check' | 'daily'
 
 export interface TelegramState {
   configured: boolean
   botUsername: string | null
   managerLink: string | null
   language: 'uz' | 'ru'
-  /** Kelib-ketish xabarlari: hammasi / xodim uchun kuniga faqat birinchi hodisa. */
+  /** Kelib-ketish xabarlari: hammasi / faqat Kirish va Chiqish / kuniga bir marta Kirish va Chiqish. */
   eventMode: TelegramEventMode
   subscribers: TelegramSubscriber[]
   pendingMessages: number
