@@ -12,7 +12,8 @@ import {
   type StaffInput,
 } from '../../api'
 import { useAsync } from '../../lib/hooks'
-import { MoneyInput, StaffAvatar, SyncStatusBadge } from '../../components/common'
+import { useCentral } from '../../layout/central'
+import { MoneyInput, PayHint, StaffAvatar, SyncStatusBadge } from '../../components/common'
 import { enumOptions, td } from '../../i18n/enums'
 import { formatDateTime } from '../../lib/format'
 import { t } from '../../i18n'
@@ -91,7 +92,8 @@ function syncSummary(results: { ok: boolean }[]) {
 
 /**
  * Xodimni qo'shish/tahrirlash. Saqlangach backend o'zgarishni hamma qurilmaga o'zi yuboradi;
- * natija (qaysi qurilmaga yetmadi) shu yerda ko'rsatiladi.
+ * natija (qaysi qurilmaga yetmadi) shu yerda ko'rsatiladi. Oylik NYFF admin panelida bo'lsa ish rejasi
+ * va oylik maydonlari ko'rsatilmaydi va yuborilmaydi.
  */
 export default function StaffFormModal({
   staffId,
@@ -105,6 +107,7 @@ export default function StaffFormModal({
   onSaved: () => void
 }) {
   const toast = useToast()
+  const { hr } = useCentral()
   const isEdit = staffId !== null
   const [form, setForm] = useState<FormState>(emptyForm)
   const [detail, setDetail] = useState<StaffDetail | null>(null)
@@ -116,7 +119,7 @@ export default function StaffFormModal({
   const [error, setError] = useState('')
   const [submitted, setSubmitted] = useState(false)
 
-  const plans = useAsync(() => plansApi.list(), [show])
+  const plans = useAsync(() => (hr ? Promise.resolve([]) : plansApi.list()), [show, hr])
 
   useEffect(() => {
     if (!show) return
@@ -126,6 +129,7 @@ export default function StaffFormModal({
     setPreview(null)
     setDetail(null)
     if (staffId === null) {
+      setLoading(false)
       setForm(emptyForm())
       staffApi
         .nextEmployeeNo()
@@ -133,16 +137,27 @@ export default function StaffFormModal({
         .catch(() => undefined)
       return
     }
+    // Boshqa xodim ochilsa yoki `hr` almashsa, kech kelgan eski javob formani bosib ketmasin
+    let stale = false
     setLoading(true)
     staffApi
       .get(staffId)
       .then((staff) => {
+        if (stale) return
         setDetail(staff)
         setForm(fromStaff(staff))
       })
-      .catch((err) => setError(errorText(err)))
-      .finally(() => setLoading(false))
-  }, [show, staffId])
+      .catch((err) => {
+        if (!stale) setError(errorText(err))
+      })
+      .finally(() => {
+        if (!stale) setLoading(false)
+      })
+    return () => {
+      stale = true
+    }
+    // `hr` almashsa qayta o'qiladi: u yoqilganda javobda oylik 0 keladi — shu 0 saqlanib ketmasin
+  }, [show, staffId, hr])
 
   useEffect(() => {
     if (!photo) return
@@ -180,12 +195,14 @@ export default function StaffFormModal({
       gender: form.gender || null,
       phone: form.phone.trim() || null,
       address: form.address.trim() || null,
-      salary: form.salary,
-      overtimeRate: form.overtimeRate,
-      overtimeType: form.overtimeType,
-      planId: form.planId === '' ? null : form.planId,
-      penaltyEnabled: form.planId === '' ? false : form.penaltyEnabled,
       telegramNotify: form.telegramNotify,
+    }
+    if (!hr) {
+      input.salary = form.salary
+      input.overtimeRate = form.overtimeRate
+      input.overtimeType = form.overtimeType
+      input.planId = form.planId === '' ? null : form.planId
+      input.penaltyEnabled = form.planId === '' ? false : form.penaltyEnabled
     }
 
     setSaving(true)
@@ -234,6 +251,21 @@ export default function StaffFormModal({
   }
 
   const planOptions = plans.data ?? []
+
+  const telegramSwitch = (
+    <div>
+      <Form.Check
+        type="switch"
+        id="telegramNotify"
+        label={t('Telegram xabari')}
+        checked={form.telegramNotify}
+        onChange={(e) => set('telegramNotify', e.target.checked)}
+      />
+      <p className="mt-1 pl-11 text-[11px] text-subtle">
+        {t("Kelib-ketishi haqida Telegramga xabar yuborilsin (ko'p kirib-chiqadiganlar uchun o'chiring)")}
+      </p>
+    </div>
+  )
 
   return (
     <Modal show={show} onHide={onHide} size="xl" scrollable>
@@ -343,88 +375,84 @@ export default function StaffFormModal({
             </div>
 
             {/* Ish rejasi va oylik */}
-            <div className="rounded-xl border border-line bg-surface-2/50 p-4">
-              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-subtle">
-                {t('Ish rejasi va oylik')}
-              </p>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <Form.Group controlId="planId" className="lg:col-span-2">
-                  <Form.Label>{t('Ish rejasi')}</Form.Label>
-                  <Form.Select
-                    value={form.planId}
-                    onChange={(e) => {
-                      const planId = e.target.value ? Number(e.target.value) : ''
-                      setForm((prev) => ({ ...prev, planId, penaltyEnabled: planId === '' ? false : prev.penaltyEnabled }))
-                    }}
-                  >
-                    <option value="">{t('Rejasiz (faqat kelib-ketish yoziladi)')}</option>
-                    {planOptions.map((plan) => (
-                      <option key={plan.id} value={plan.id}>
-                        {plan.name} · {td('shift', plan.shift)} · {td('payType', plan.payType)}
-                      </option>
-                    ))}
-                  </Form.Select>
-                  <Form.Text>
-                    {selectedPlan
-                      ? t("Oylik turi: {type}. Davomat va jarima shu reja bo'yicha hisoblanadi.", {
-                          type: td('payType', selectedPlan.payType),
-                        })
-                      : t("Rejasiz xodimning oyligi belgilangan qat'iy summa bo'ladi, jarima hisoblanmaydi.")}
-                  </Form.Text>
-                </Form.Group>
-                <Form.Group controlId="salary" className="lg:col-span-2">
-                  <Form.Label>
-                    {selectedPlan?.payType === 'daily'
-                      ? t('Kunlik ish haqi')
-                      : selectedPlan?.payType === 'hourly'
-                        ? t('Soatlik ish haqi')
-                        : t('Oylik maosh')}
-                  </Form.Label>
-                  <MoneyInput id="salary" value={form.salary} onChange={(value) => set('salary', value)} />
-                </Form.Group>
-                <Form.Group controlId="overtimeType">
-                  <Form.Label>{t("Qo'shimcha ish haqi turi")}</Form.Label>
-                  <Form.Select
-                    value={form.overtimeType}
-                    onChange={(e) => set('overtimeType', e.target.value as OvertimeType)}
-                  >
-                    <option value="hourly">{t('Har soat uchun')}</option>
-                    <option value="bonus">{t("Har qo'shimcha ish uchun bonus")}</option>
-                  </Form.Select>
-                </Form.Group>
-                <Form.Group controlId="overtimeRate">
-                  <Form.Label>{form.overtimeType === 'hourly' ? t('Soatiga') : t('Har safar uchun')}</Form.Label>
-                  <MoneyInput id="overtimeRate" value={form.overtimeRate} onChange={(value) => set('overtimeRate', value)} />
-                </Form.Group>
-                <div className="flex flex-col justify-center gap-2.5 sm:col-span-2">
-                  <div>
-                    <Form.Check
-                      type="switch"
-                      id="penaltyEnabled"
-                      label={t('Jarima hisoblansin')}
-                      disabled={form.planId === ''}
-                      checked={form.planId !== '' && form.penaltyEnabled}
-                      onChange={(e) => set('penaltyEnabled', e.target.checked)}
-                    />
-                    {form.planId === '' && (
-                      <p className="mt-1 pl-11 text-[11px] text-subtle">{t('Jarima uchun avval ish rejasini tanlang')}</p>
-                    )}
-                  </div>
-                  <div>
-                    <Form.Check
-                      type="switch"
-                      id="telegramNotify"
-                      label={t('Telegram xabari')}
-                      checked={form.telegramNotify}
-                      onChange={(e) => set('telegramNotify', e.target.checked)}
-                    />
-                    <p className="mt-1 pl-11 text-[11px] text-subtle">
-                      {t("Kelib-ketishi haqida Telegramga xabar yuborilsin (ko'p kirib-chiqadiganlar uchun o'chiring)")}
-                    </p>
+            {hr ? (
+              <div className="flex flex-col gap-3">
+                <PayHint />
+                {telegramSwitch}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-line bg-surface-2/50 p-4">
+                <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-subtle">
+                  {t('Ish rejasi va oylik')}
+                </p>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <Form.Group controlId="planId" className="lg:col-span-2">
+                    <Form.Label>{t('Ish rejasi')}</Form.Label>
+                    <Form.Select
+                      value={form.planId}
+                      onChange={(e) => {
+                        const planId = e.target.value ? Number(e.target.value) : ''
+                        setForm((prev) => ({ ...prev, planId, penaltyEnabled: planId === '' ? false : prev.penaltyEnabled }))
+                      }}
+                    >
+                      <option value="">{t('Rejasiz (faqat kelib-ketish yoziladi)')}</option>
+                      {planOptions.map((plan) => (
+                        <option key={plan.id} value={plan.id}>
+                          {plan.name} · {td('shift', plan.shift)} · {td('payType', plan.payType)}
+                        </option>
+                      ))}
+                    </Form.Select>
+                    <Form.Text>
+                      {selectedPlan
+                        ? t("Oylik turi: {type}. Davomat va jarima shu reja bo'yicha hisoblanadi.", {
+                            type: td('payType', selectedPlan.payType),
+                          })
+                        : t("Rejasiz xodimning oyligi belgilangan qat'iy summa bo'ladi, jarima hisoblanmaydi.")}
+                    </Form.Text>
+                  </Form.Group>
+                  <Form.Group controlId="salary" className="lg:col-span-2">
+                    <Form.Label>
+                      {selectedPlan?.payType === 'daily'
+                        ? t('Kunlik ish haqi')
+                        : selectedPlan?.payType === 'hourly'
+                          ? t('Soatlik ish haqi')
+                          : t('Oylik maosh')}
+                    </Form.Label>
+                    <MoneyInput id="salary" value={form.salary} onChange={(value) => set('salary', value)} />
+                  </Form.Group>
+                  <Form.Group controlId="overtimeType">
+                    <Form.Label>{t("Qo'shimcha ish haqi turi")}</Form.Label>
+                    <Form.Select
+                      value={form.overtimeType}
+                      onChange={(e) => set('overtimeType', e.target.value as OvertimeType)}
+                    >
+                      <option value="hourly">{t('Har soat uchun')}</option>
+                      <option value="bonus">{t("Har qo'shimcha ish uchun bonus")}</option>
+                    </Form.Select>
+                  </Form.Group>
+                  <Form.Group controlId="overtimeRate">
+                    <Form.Label>{form.overtimeType === 'hourly' ? t('Soatiga') : t('Har safar uchun')}</Form.Label>
+                    <MoneyInput id="overtimeRate" value={form.overtimeRate} onChange={(value) => set('overtimeRate', value)} />
+                  </Form.Group>
+                  <div className="flex flex-col justify-center gap-2.5 sm:col-span-2">
+                    <div>
+                      <Form.Check
+                        type="switch"
+                        id="penaltyEnabled"
+                        label={t('Jarima hisoblansin')}
+                        disabled={form.planId === ''}
+                        checked={form.planId !== '' && form.penaltyEnabled}
+                        onChange={(e) => set('penaltyEnabled', e.target.checked)}
+                      />
+                      {form.planId === '' && (
+                        <p className="mt-1 pl-11 text-[11px] text-subtle">{t('Jarima uchun avval ish rejasini tanlang')}</p>
+                      )}
+                    </div>
+                    {telegramSwitch}
                   </div>
                 </div>
               </div>
-            </div>
+            )}
 
             {/* Qurilmalar bilan sinxronlash holati */}
             {detail && (

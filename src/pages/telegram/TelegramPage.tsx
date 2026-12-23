@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Bot, Copy, ExternalLink, Link2, Plug, RefreshCw, Send, Trash2, Unplug, Users } from 'lucide-react'
 import {
   Alert,
@@ -18,6 +18,8 @@ import {
 import { errorText, telegramApi, type TelegramEventMode, type TelegramState, type TelegramSubscriber } from '../../api'
 import { copyText, useAsync, usePaged } from '../../lib/hooks'
 import { formatDateTime } from '../../lib/format'
+import { useCentral } from '../../layout/central'
+import { InfoRow } from '../../components/common'
 import { td } from '../../i18n/enums'
 import { t } from '../../i18n'
 
@@ -105,14 +107,173 @@ function HowTo() {
   )
 }
 
+function BotLink({ username }: { username: string | null }) {
+  return (
+    <a
+      href={`https://t.me/${username}`}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-primary hover:underline"
+    >
+      @{username}
+      <ExternalLink className="size-3.5" />
+    </a>
+  )
+}
+
+function PendingMessages({ count }: { count: number }) {
+  if (count === 0) return null
+  return (
+    <Alert variant="warning">
+      {t('Navbatda {n} ta xabar kutmoqda (internet yoki Telegram cheklovi).', { n: count })}
+    </Alert>
+  )
+}
+
+/** Obunachilar ro'yxati. `central` — umumiy bot: faqat shu filial xodimlari (rahbarlar NYFF admin panelida). */
+function SubscribersCard({
+  subscribers,
+  busy,
+  onRemove,
+  central = false,
+}: {
+  subscribers: TelegramSubscriber[]
+  busy: string | null
+  onRemove: (subscriber: TelegramSubscriber) => void
+  central?: boolean
+}) {
+  // Har xodim o'z havolasi bilan obuna bo'ladi — ro'yxat xodimlar soni bilan o'sadi
+  const pages = usePaged(subscribers, SUBSCRIBERS_PER_PAGE, 'subscribers')
+
+  return (
+    <Card padded={false}>
+      <Card.Header>
+        <Card.Title className="inline-flex items-center gap-2">
+          <Users className="size-4 text-primary" />
+          {central ? t("Obuna bo'lgan xodimlar") : t('Obunachilar')}
+        </Card.Title>
+        <span className="text-xs text-subtle">{subscribers.length}</span>
+      </Card.Header>
+      {subscribers.length === 0 ? (
+        <div className="p-4">
+          <EmptyState
+            icon={Users}
+            title={t("Hali obunachi yo'q")}
+            description={
+              central
+                ? t("Xodimga shaxsiy havolasini yuboring — ochib Start bosgach shu yerda paydo bo'ladi. Havola «Xodimlar» bo'limida, xodim amallari menyusida.")
+                : t("Havolani yuboring — ochib Start bosgan odam shu yerda paydo bo'ladi.")
+            }
+            className="py-8"
+          />
+        </div>
+      ) : (
+        <Table responsive={false}>
+          <thead>
+            <tr>
+              <th>{t('Kim')}</th>
+              {!central && <th>{t('Turi')}</th>}
+              <th className="hidden md:table-cell">{t('Telegram')}</th>
+              <th className="hidden sm:table-cell">{t("Qo'shilgan")}</th>
+              <th className="w-12" />
+            </tr>
+          </thead>
+          <tbody>
+            {pages.pageItems.map((subscriber) => (
+              <tr key={subscriber.id}>
+                <td className="font-medium text-fg">{subscriber.staffName ?? subscriber.telegramName ?? '—'}</td>
+                {!central && (
+                  <td>
+                    <Badge bg={subscriber.kind === 'manager' ? 'primary' : 'neutral'}>
+                      {td('subscriberKind', subscriber.kind)}
+                    </Badge>
+                  </td>
+                )}
+                <td className="hidden text-muted md:table-cell">
+                  {subscriber.telegramName ?? '—'} <span className="font-mono text-[11px] text-subtle">{subscriber.chatId}</span>
+                </td>
+                <td className="hidden text-muted tnum sm:table-cell">{formatDateTime(subscriber.createdAt)}</td>
+                <td>
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    icon
+                    aria-label={t("O'chirish")}
+                    loading={busy === `sub-${subscriber.id}`}
+                    onClick={() => onRemove(subscriber)}
+                  >
+                    {busy !== `sub-${subscriber.id}` && <Trash2 />}
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      )}
+      {pages.paged && (
+        <PaginationBar
+          page={pages.page}
+          limit={SUBSCRIBERS_PER_PAGE}
+          total={pages.total}
+          onChange={pages.setPage}
+          className="mt-0 border-t border-line px-4 py-3"
+        />
+      )}
+    </Card>
+  )
+}
+
+/** Umumiy bot: token, rahbarlar, til va xabar rejimi NYFF admin panelida — bu yerda faqat holat va sinov. */
+function CentralBotCard({
+  username,
+  central,
+  pendingMessages,
+  testButton,
+}: {
+  username: string | null
+  central: NonNullable<TelegramState['central']>
+  pendingMessages: number
+  testButton: ReactNode
+}) {
+  return (
+    <Card padded={false}>
+      <Card.Header>
+        <Card.Title className="inline-flex items-center gap-2">
+          <Bot className="size-4 text-primary" />
+          {t('Umumiy bot')}
+        </Card.Title>
+        <Badge bg="success" dot>
+          {t('Ulangan')}
+        </Badge>
+      </Card.Header>
+      <Card.Body className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <BotLink username={username} />
+          {testButton}
+        </div>
+        <div>
+          <InfoRow label={t('Filial')}>{central.branchName}</InfoRow>
+          <InfoRow label={t('Rahbarlar')} className="border-t border-line">
+            {central.managers > 0 ? t('{n} ta', { n: central.managers }) : t("Hali yo'q")}
+          </InfoRow>
+        </div>
+        <Alert variant="info">
+          {t("Bot hamma filial uchun bitta. U NYFF admin panelida boshqariladi: «AI → Telegram → HR boti».")}
+        </Alert>
+        <PendingMessages count={pendingMessages} />
+      </Card.Body>
+    </Card>
+  )
+}
+
 export default function TelegramPage() {
   const toast = useToast()
   const confirm = useConfirm()
-  const state = useAsync(() => telegramApi.state(), [])
+  // Umumiy bot sahifa ochiq turganda ulansa / uzilsa yoki rahbarlar soni o'zgarsa — holat qayta o'qiladi
+  const centralBot = useCentral().state?.bot
+  const state = useAsync(() => telegramApi.state(), [centralBot?.username, centralBot?.managers])
   const data = state.data
   const [busy, setBusy] = useState<string | null>(null)
-  // Har xodim o'z havolasi bilan obuna bo'ladi — ro'yxat xodimlar soni bilan o'sadi
-  const subscribers = usePaged(data?.subscribers ?? [], SUBSCRIBERS_PER_PAGE, 'subscribers')
 
   const act = async (key: string, action: () => Promise<void>) => {
     setBusy(key)
@@ -137,7 +298,7 @@ export default function TelegramPage() {
   const regenerate = async () => {
     const ok = await confirm({
       title: t('Rahbar havolasini yangilash'),
-      message: t("Eski havola ishlamay qoladi. Avval obuna bo'lganlar obunasi saqlanadi."),
+      message: t("Eski havola ishlamay qoladi, ulangan rahbarlar ham uziladi — ular yangi havolada qayta Start bosishi kerak."),
       confirmText: t('Yangilash'),
       variant: 'primary',
     })
@@ -161,6 +322,24 @@ export default function TelegramPage() {
     })
   }
 
+  const testButton = (
+    <Button
+      size="sm"
+      variant="outline-secondary"
+      loading={busy === 'test'}
+      disabled={data?.central?.managers === 0}
+      onClick={() =>
+        act('test', async () => {
+          const { sent } = await telegramApi.test()
+          toast.success(t('{n} ta rahbarga sinov xabari yuborildi', { n: sent }))
+        })
+      }
+    >
+      {busy !== 'test' && <Send />}
+      {t('Sinov xabari')}
+    </Button>
+  )
+
   return (
     <div>
       <PageHeader
@@ -175,6 +354,16 @@ export default function TelegramPage() {
         <div className="grid gap-4 lg:grid-cols-2">
           <Skeleton className="h-48 rounded-card" />
           <Skeleton className="h-48 rounded-card" />
+        </div>
+      ) : data.central ? (
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+          <CentralBotCard
+            username={data.botUsername}
+            central={data.central}
+            pendingMessages={data.pendingMessages}
+            testButton={testButton}
+          />
+          <SubscribersCard central subscribers={data.subscribers} busy={busy} onRemove={removeSubscriber} />
         </div>
       ) : !data.configured ? (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
@@ -216,30 +405,9 @@ export default function TelegramPage() {
               </Card.Header>
               <Card.Body className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <a
-                    href={`https://t.me/${data.botUsername}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-primary hover:underline"
-                  >
-                    @{data.botUsername}
-                    <ExternalLink className="size-3.5" />
-                  </a>
+                  <BotLink username={data.botUsername} />
                   <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline-secondary"
-                      loading={busy === 'test'}
-                      onClick={() =>
-                        act('test', async () => {
-                          const { sent } = await telegramApi.test()
-                          toast.success(t('{n} ta rahbarga sinov xabari yuborildi', { n: sent }))
-                        })
-                      }
-                    >
-                      {busy !== 'test' && <Send />}
-                      {t('Sinov xabari')}
-                    </Button>
+                    {testButton}
                     <Button size="sm" variant="outline-danger" loading={busy === 'disconnect'} onClick={disconnect}>
                       {busy !== 'disconnect' && <Unplug />}
                       {t('Uzish')}
@@ -285,11 +453,7 @@ export default function TelegramPage() {
                     ))}
                   </div>
                 </div>
-                {data.pendingMessages > 0 && (
-                  <Alert variant="warning">
-                    {t('Navbatda {n} ta xabar kutmoqda (internet yoki Telegram cheklovi).', { n: data.pendingMessages })}
-                  </Alert>
-                )}
+                <PendingMessages count={data.pendingMessages} />
                 <details className="text-[13px]">
                   <summary className="cursor-pointer text-muted hover:text-fg">{t('Tokenni almashtirish')}</summary>
                   <div className="mt-2">
@@ -341,74 +505,7 @@ export default function TelegramPage() {
             </Card>
           </div>
 
-          <Card padded={false}>
-            <Card.Header>
-              <Card.Title className="inline-flex items-center gap-2">
-                <Users className="size-4 text-primary" />
-                {t('Obunachilar')}
-              </Card.Title>
-              <span className="text-xs text-subtle">{data.subscribers.length}</span>
-            </Card.Header>
-            {data.subscribers.length === 0 ? (
-              <div className="p-4">
-                <EmptyState
-                  icon={Users}
-                  title={t("Hali obunachi yo'q")}
-                  description={t("Havolani yuboring — ochib Start bosgan odam shu yerda paydo bo'ladi.")}
-                  className="py-8"
-                />
-              </div>
-            ) : (
-              <Table responsive={false}>
-                <thead>
-                  <tr>
-                    <th>{t('Kim')}</th>
-                    <th>{t('Turi')}</th>
-                    <th className="hidden md:table-cell">{t('Telegram')}</th>
-                    <th className="hidden sm:table-cell">{t("Qo'shilgan")}</th>
-                    <th className="w-12" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {subscribers.pageItems.map((subscriber) => (
-                    <tr key={subscriber.id}>
-                      <td className="font-medium text-fg">{subscriber.staffName ?? subscriber.telegramName ?? '—'}</td>
-                      <td>
-                        <Badge bg={subscriber.kind === 'manager' ? 'primary' : 'neutral'}>
-                          {td('subscriberKind', subscriber.kind)}
-                        </Badge>
-                      </td>
-                      <td className="hidden text-muted md:table-cell">
-                        {subscriber.telegramName ?? '—'} <span className="font-mono text-[11px] text-subtle">{subscriber.chatId}</span>
-                      </td>
-                      <td className="hidden text-muted tnum sm:table-cell">{formatDateTime(subscriber.createdAt)}</td>
-                      <td>
-                        <Button
-                          size="xs"
-                          variant="ghost"
-                          icon
-                          aria-label={t("O'chirish")}
-                          loading={busy === `sub-${subscriber.id}`}
-                          onClick={() => removeSubscriber(subscriber)}
-                        >
-                          {busy !== `sub-${subscriber.id}` && <Trash2 />}
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            )}
-            {subscribers.paged && (
-              <PaginationBar
-                page={subscribers.page}
-                limit={SUBSCRIBERS_PER_PAGE}
-                total={subscribers.total}
-                onChange={subscribers.setPage}
-                className="mt-0 border-t border-line px-4 py-3"
-              />
-            )}
-          </Card>
+          <SubscribersCard subscribers={data.subscribers} busy={busy} onRemove={removeSubscriber} />
         </div>
       )}
     </div>

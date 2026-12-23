@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { Alert, Badge, Button, EmptyState, Form, Modal, Spinner, Table, useConfirm, useToast } from '../../ui'
 import { devicesApi, errorText, staffApi, type DeviceUser, type Staff } from '../../api'
 import { copyText, useAsync } from '../../lib/hooks'
+import { useCentral } from '../../layout/central'
 import { todayTashkent } from '../../lib/format'
 import { t } from '../../i18n'
 
@@ -29,7 +30,7 @@ export function TelegramLinkModal({ staff, onHide }: { staff: Staff | null; onHi
     if (!staff) return
     const ok = await confirm({
       title: t('Havolani yangilash'),
-      message: t("Eski havola ishlamay qoladi. Xodim avval obuna bo'lgan bo'lsa, obunasi saqlanadi."),
+      message: t("Eski havola ishlamay qoladi, xodimning obunasi ham bekor bo'ladi — u yangi havolada qayta Start bosishi kerak."),
       confirmText: t('Yangilash'),
       variant: 'primary',
     })
@@ -116,6 +117,7 @@ export function DismissModal({
   onDone: () => void
 }) {
   const toast = useToast()
+  const { hr } = useCentral()
   const [date, setDate] = useState(todayTashkent())
   const [busy, setBusy] = useState(false)
 
@@ -150,7 +152,9 @@ export function DismissModal({
           <Form.Control type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </Form.Group>
         <Alert variant="info">
-          {t("Xodim terminallardan o'chiriladi, tarixi saqlanadi. Keyin «Moliya → Ishdan bo'shatilganlar» bo'limidan qayta tiklash mumkin.")}
+          {hr
+            ? t("Xodim terminallardan o'chiriladi, tarixi saqlanadi. Keyin «Xodimlar → Ishdan bo'shatilganlar» bo'limidan qayta tiklash mumkin.")
+            : t("Xodim terminallardan o'chiriladi, tarixi saqlanadi. Keyin «Moliya → Ishdan bo'shatilganlar» bo'limidan qayta tiklash mumkin.")}
         </Alert>
       </Modal.Body>
       <Modal.Footer>
@@ -169,6 +173,7 @@ export function DismissModal({
 /** Terminalda oldindan bor xodimlarni tizimga olib kirish (yuz rasmi bilan). */
 export function ImportModal({ show, onHide, onDone }: { show: boolean; onHide: () => void; onDone: () => void }) {
   const toast = useToast()
+  const { hr } = useCentral()
   const devices = useAsync(() => (show ? devicesApi.list() : Promise.resolve([])), [show])
   const [deviceId, setDeviceId] = useState<number | ''>('')
   const [users, setUsers] = useState<DeviceUser[] | null>(null)
@@ -233,7 +238,9 @@ export function ImportModal({ show, onHide, onDone }: { show: boolean; onHide: (
       <Modal.Header closeButton>
         <Modal.Title>{t('Terminaldan import')}</Modal.Title>
         <p className="mt-0.5 text-xs text-subtle">
-          {t("Terminalda avvaldan bor xodimlar yuz rasmi bilan tizimga qo'shiladi. Oylik va ish rejasini keyin belgilaysiz.")}
+          {hr
+            ? t("Terminalda avvaldan bor xodimlar yuz rasmi bilan tizimga qo'shiladi. Oylik va ish rejasi NYFF admin panelida belgilanadi.")
+            : t("Terminalda avvaldan bor xodimlar yuz rasmi bilan tizimga qo'shiladi. Oylik va ish rejasini keyin belgilaysiz.")}
         </p>
       </Modal.Header>
       <Modal.Body className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">

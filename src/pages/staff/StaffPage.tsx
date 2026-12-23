@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   Download,
   FileSpreadsheet,
@@ -10,6 +11,7 @@ import {
   UserMinus,
   UserPlus,
   Users,
+  UserX,
 } from 'lucide-react'
 import {
   Alert,
@@ -21,7 +23,9 @@ import {
   PageHeader,
   PaginationBar,
   SearchField,
+  Tab,
   Table,
+  Tabs,
   Tooltip,
   useConfirm,
   useToast,
@@ -30,7 +34,9 @@ import { errorText, plansApi, staffApi, type Staff } from '../../api'
 import { useAsync, useDebounced } from '../../lib/hooks'
 import { formatDate, formatMoney, todayTashkent } from '../../lib/format'
 import { exportExcel } from '../../lib/excel'
+import { useCentral } from '../../layout/central'
 import { StaffAvatar, TableSkeleton } from '../../components/common'
+import DismissedTab from '../finance/DismissedTab'
 import StaffFormModal from './StaffFormModal'
 import StaffAttendanceDrawer from './StaffAttendanceDrawer'
 import { DismissModal, ImportModal, TelegramLinkModal } from './StaffDialogs'
@@ -39,11 +45,19 @@ import { t } from '../../i18n'
 
 const LIMIT = 20
 
+/**
+ * Faol xodimlar. Oylik NYFF admin panelida bo'lsa (`hr`) oylik, jarima va reja filtri ko'rsatilmaydi, Moliya bo'limi
+ * yopilgani uchun ishdan bo'shatilganlar shu yerda alohida tabda ochiladi.
+ */
 export default function StaffPage() {
   const toast = useToast()
   const confirm = useConfirm()
+  const { hr } = useCentral()
+  const [params, setParams] = useSearchParams()
+  const showDismissed = hr && params.get('tab') === 'dismissed'
   const [search, setSearch] = useState('')
-  const [planId, setPlanId] = useState<number | ''>('')
+  const [planFilter, setPlanFilter] = useState<number | ''>('')
+  const planId = hr ? '' : planFilter
   const [page, setPage] = useState(1)
   const query = useDebounced(search)
 
@@ -55,10 +69,10 @@ export default function StaffPage() {
   const [importOpen, setImportOpen] = useState(false)
   const [exporting, setExporting] = useState(false)
 
-  const plans = useAsync(() => plansApi.list(), [])
+  const plans = useAsync(() => (hr ? Promise.resolve([]) : plansApi.list()), [hr])
   const list = useAsync(
     () => staffApi.list({ search: query, status: 'active', planId, page, limit: LIMIT }),
-    [query, planId, page],
+    [query, planId, page, hr],
   )
 
   const openForm = (id: number | null) => {
@@ -81,10 +95,14 @@ export default function StaffPage() {
   const remove = async (staff: Staff) => {
     const ok = await confirm({
       title: t("Xodimni butunlay o'chirish"),
-      message: t(
-        "{name} tizimdan va barcha terminallardan o'chiriladi. To'lovlar va ruxsatlar ham o'chadi. Tarixni saqlash uchun «Ishdan bo'shatish» dan foydalaning.",
-        { name: staff.fullName },
-      ),
+      message: hr
+        ? t("{name} tizimdan va barcha terminallardan o'chiriladi. Tarixni saqlash uchun «Ishdan bo'shatish» dan foydalaning.", {
+            name: staff.fullName,
+          })
+        : t(
+            "{name} tizimdan va barcha terminallardan o'chiriladi. To'lovlar va ruxsatlar ham o'chadi. Tarixni saqlash uchun «Ishdan bo'shatish» dan foydalaning.",
+            { name: staff.fullName },
+          ),
       confirmText: t("O'chirish"),
     })
     if (!ok) return
@@ -118,8 +136,10 @@ export default function StaffPage() {
           [t('Jinsi')]: staff.gender ? td('gender', staff.gender) : '',
           [t('Manzil')]: staff.address ?? '',
           [t('Ish rejasi')]: staff.plan?.name ?? t('Rejasiz'),
-          [t('Oylik')]: staff.salary,
-          [t('Jarima')]: staff.penaltyEnabled ? t('Ha') : t("Yo'q"),
+          ...(!hr && {
+            [t('Oylik')]: staff.salary,
+            [t('Jarima')]: staff.penaltyEnabled ? t('Ha') : t("Yo'q"),
+          }),
         })),
       )
     } catch (err) {
@@ -129,30 +149,8 @@ export default function StaffPage() {
     }
   }
 
-  return (
-    <div>
-      <PageHeader
-        icon={Users}
-        title={t('Xodimlar')}
-        description={t("Xodimlar ro'yxati. Saqlangan o'zgarishlar terminallarga avtomatik yuboriladi.")}
-        actions={
-          <>
-            <Button variant="outline-secondary" onClick={() => setImportOpen(true)}>
-              <Download />
-              <span className="hidden sm:inline">{t('Terminaldan import')}</span>
-            </Button>
-            <Button variant="outline-success" loading={exporting} onClick={exportAll}>
-              {!exporting && <FileSpreadsheet />}
-              <span className="hidden sm:inline">{t('Excel')}</span>
-            </Button>
-            <Button onClick={() => openForm(null)}>
-              <UserPlus />
-              {t("Xodim qo'shish")}
-            </Button>
-          </>
-        }
-      />
-
+  const activeList = (
+    <>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <SearchField
           value={search}
@@ -164,23 +162,25 @@ export default function StaffPage() {
           placeholder={t('Ism, familiya yoki tabel raqami...')}
           className="w-full sm:w-72"
         />
-        <div className="w-full sm:w-56">
-          <Form.Select
-            value={planId}
-            aria-label={t('Ish rejasi')}
-            onChange={(e) => {
-              setPlanId(e.target.value ? Number(e.target.value) : '')
-              setPage(1)
-            }}
-          >
-            <option value="">{t('Barcha ish rejalari')}</option>
-            {plans.data?.map((plan) => (
-              <option key={plan.id} value={plan.id}>
-                {plan.name}
-              </option>
-            ))}
-          </Form.Select>
-        </div>
+        {!hr && (
+          <div className="w-full sm:w-56">
+            <Form.Select
+              value={planId}
+              aria-label={t('Ish rejasi')}
+              onChange={(e) => {
+                setPlanFilter(e.target.value ? Number(e.target.value) : '')
+                setPage(1)
+              }}
+            >
+              <option value="">{t('Barcha ish rejalari')}</option>
+              {plans.data?.map((plan) => (
+                <option key={plan.id} value={plan.id}>
+                  {plan.name}
+                </option>
+              ))}
+            </Form.Select>
+          </div>
+        )}
       </div>
 
       {list.error ? <Alert variant="danger" className="mb-3">{errorText(list.error)}</Alert> : null}
@@ -209,7 +209,7 @@ export default function StaffPage() {
                 <th>{t('Xodim')}</th>
                 <th className="hidden md:table-cell">{t('Telefon')}</th>
                 <th>{t('Ish rejasi')}</th>
-                <th className="hidden text-right sm:table-cell">{t('Oylik')}</th>
+                {!hr && <th className="hidden text-right sm:table-cell">{t('Oylik')}</th>}
                 <th className="hidden lg:table-cell">{t('Belgilar')}</th>
                 <th className="w-12" />
               </tr>
@@ -236,7 +236,7 @@ export default function StaffPage() {
                       <Badge bg="neutral">{t('Rejasiz')}</Badge>
                     )}
                   </td>
-                  <td className="hidden text-right tnum sm:table-cell">{formatMoney(staff.salary)}</td>
+                  {!hr && <td className="hidden text-right tnum sm:table-cell">{formatMoney(staff.salary)}</td>}
                   <td className="hidden lg:table-cell">
                     <div className="flex flex-wrap gap-1">
                       {!staff.hasPhoto && (
@@ -244,7 +244,7 @@ export default function StaffPage() {
                           <Badge bg="warning">{t("Rasm yo'q")}</Badge>
                         </Tooltip>
                       )}
-                      {staff.penaltyEnabled && <Badge bg="danger">{t('Jarima')}</Badge>}
+                      {!hr && staff.penaltyEnabled && <Badge bg="danger">{t('Jarima')}</Badge>}
                       {staff.telegramSubscribed && <Badge bg="info">Telegram</Badge>}
                       {!staff.telegramNotify && <Badge bg="neutral">{t("Xabarsiz")}</Badge>}
                     </div>
@@ -280,6 +280,50 @@ export default function StaffPage() {
           </Table>
           <PaginationBar page={page} limit={LIMIT} total={list.data.total} onChange={setPage} />
         </>
+      )}
+    </>
+  )
+
+  return (
+    <div>
+      <PageHeader
+        icon={Users}
+        title={t('Xodimlar')}
+        description={t("Xodimlar ro'yxati. Saqlangan o'zgarishlar terminallarga avtomatik yuboriladi.")}
+        actions={
+          !showDismissed && (
+            <>
+              <Button variant="outline-secondary" onClick={() => setImportOpen(true)}>
+                <Download />
+                <span className="hidden sm:inline">{t('Terminaldan import')}</span>
+              </Button>
+              <Button variant="outline-success" loading={exporting} onClick={exportAll}>
+                {!exporting && <FileSpreadsheet />}
+                <span className="hidden sm:inline">{t('Excel')}</span>
+              </Button>
+              <Button onClick={() => openForm(null)}>
+                <UserPlus />
+                {t("Xodim qo'shish")}
+              </Button>
+            </>
+          )
+        }
+      />
+
+      {hr ? (
+        <Tabs
+          activeKey={showDismissed ? 'dismissed' : 'active'}
+          onSelect={(key) => setParams(key === 'dismissed' ? { tab: key } : {}, { replace: true })}
+        >
+          <Tab eventKey="active" title={<><Users /> {t('Ishlayotganlar')}</>}>
+            {activeList}
+          </Tab>
+          <Tab eventKey="dismissed" title={<><UserX /> {t("Ishdan bo'shatilganlar")}</>}>
+            <DismissedTab onRestored={list.reload} />
+          </Tab>
+        </Tabs>
+      ) : (
+        activeList
       )}
 
       <StaffFormModal staffId={formId} show={formOpen} onHide={() => setFormOpen(false)} onSaved={list.reload} />

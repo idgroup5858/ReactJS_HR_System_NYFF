@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { cn } from '../lib/cn'
-import { Container } from '../ui'
+import { Container, Spinner } from '../ui'
 import { getToken } from '../api'
 import { Navbar } from './Navbar'
+import { CentralProvider, useCentral } from './central'
 import { SessionProvider } from './session'
 import { NAV_GROUPS, type NavItem } from './nav'
 import { t } from '../i18n'
@@ -48,13 +49,24 @@ function NavButton({ item, onSelect }: { item: NavItem; onSelect: () => void }) 
   )
 }
 
+/** Kirilmagan bo'lsa — kirish sahifasi; kirilgan bo'lsa NYFF markazi holati bilan birga qobiq. */
+export default function AppShell() {
+  if (!getToken()) return <Navigate to="/login" replace />
+  return (
+    <CentralProvider>
+      <Shell />
+    </CentralProvider>
+  )
+}
+
 /**
  * Ilovaning asosiy qobig'i: yuqori panel + chap menyu + mazmun. Katta ekranda menyu
  * yopishqoq ustun, kichik ekranda chapdan chiquvchi panel (drawer).
  */
-export default function AppShell() {
+function Shell() {
   const [menuOpen, setMenuOpen] = useState(false)
   const { pathname } = useLocation()
+  const { ready, hr } = useCentral()
 
   // Drawer ochiq turganda orqa fonni skroll qilmaslik.
   useEffect(() => {
@@ -66,13 +78,17 @@ export default function AppShell() {
     }
   }, [menuOpen])
 
-  if (!getToken()) return <Navigate to="/login" replace />
-
   const close = () => setMenuOpen(false)
 
-  const nav = (
+  // Oylik NYFF admin panelida bo'lsa uning bo'limlari menyudan tushadi (bo'sh qolgan guruh ham).
+  const groups = NAV_GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => !(hr && item.pay)) })).filter(
+    (group) => group.items.length > 0,
+  )
+
+  // Markaz holati kelguncha menyu chizilmaydi — yashiriladigan bandlar bir lahza ko'rinib qolmasin.
+  const nav = ready && (
     <nav className="flex flex-col gap-5 nyff:gap-4">
-      {NAV_GROUPS.map((group) => (
+      {groups.map((group) => (
         <div key={group.label} className="flex flex-col gap-0.5 nyff:gap-1">
           <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-subtle nyff:px-3 nyff:text-[11px] nyff:font-bold nyff:tracking-[0.14em]">
             {group.label}
@@ -131,7 +147,13 @@ export default function AppShell() {
             </aside>
 
             <main key={pathname} className="min-w-0 flex-1 animate-fade-in py-5 nyff:py-6">
-              <Outlet />
+              {ready ? (
+                <Outlet />
+              ) : (
+                <div className="flex justify-center py-16">
+                  <Spinner />
+                </div>
+              )}
             </main>
           </div>
         </Container>

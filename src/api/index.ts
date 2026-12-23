@@ -4,6 +4,7 @@ import type {
   Admin,
   AppSettings,
   AuthResult,
+  CentralState,
   Device,
   DeviceInput,
   DeviceStep,
@@ -14,6 +15,7 @@ import type {
   Leave,
   LeaveInput,
   MonthlyReport,
+  NyffCheck,
   NyffState,
   Paged,
   Payment,
@@ -170,8 +172,14 @@ export const settingsApi = {
 
 export const nyffApi = {
   get: () => api.get<NyffState>('/nyff'),
+  /** saqlashdan oldin: kalit qaysi filialniki */
+  check: (url: string, key: string) => api.post<NyffCheck>('/nyff/check', { url, key }),
   /** `force` — markaz javob bermasa ham saqlash */
   save: (url: string, key: string, force = false) => api.put<NyffState>('/nyff', { url, key, force }),
   test: () => api.post<NyffState>('/nyff/test'),
   disconnect: () => api.delete<NyffState>('/nyff'),
+}
+
+export const centralApi = {
+  get: () => api.get<CentralState>('/central'),
 }

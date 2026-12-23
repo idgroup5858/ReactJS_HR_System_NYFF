@@ -15,6 +15,7 @@ import {
   type UiThemeKey,
 } from '../../theme/appearance'
 import { useTheme } from '../../theme/ThemeProvider'
+import { useCentral } from '../../layout/central'
 import { useSession } from '../../layout/session'
 import { cn } from '../../lib/cn'
 import { t } from '../../i18n'
@@ -61,6 +62,7 @@ export default function SettingsPage() {
   const accentEnabled = themeHasAccent(uiTheme)
   const { resolvedTheme } = useTheme()
   const { setCompanyName } = useSession()
+  const { hr, state: central } = useCentral()
   const settings = useAsync(() => settingsApi.get(), [])
   const [name, setName] = useState('')
   const [saving, setSaving] = useState(false)
@@ -160,7 +162,9 @@ export default function SettingsPage() {
         <Section icon={Globe} title={t('Til')} description={t('Interfeys tili (sahifa qayta yuklanadi)')}>
           <LanguageToggle alwaysFull />
           <p className="mt-3 text-[11px] text-subtle">
-            {t("Telegram xabarlari tili «Telegram» bo'limida alohida sozlanadi.")}
+            {central?.bot
+              ? t('Telegram xabarlari tili NYFF admin panelida sozlanadi.')
+              : t("Telegram xabarlari tili «Telegram» bo'limida alohida sozlanadi.")}
           </p>
         </Section>
 
@@ -222,7 +226,11 @@ export default function SettingsPage() {
         <Section
           icon={Network}
           title={t('NYFF')}
-          description={t('New York Fast Food markazi — kassir smenasi uchun Kirish / Chiqish hodisalari')}
+          description={
+            hr
+              ? t('New York Fast Food markazi — kassir smenasi va xodimlar davomati')
+              : t('New York Fast Food markazi — kassir smenasi uchun Kirish / Chiqish hodisalari')
+          }
         >
           <NyffSettings />
         </Section>

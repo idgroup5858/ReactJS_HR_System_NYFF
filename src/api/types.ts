@@ -134,7 +134,8 @@ export interface StaffInput {
   gender?: Gender | null
   phone?: string | null
   address?: string | null
-  salary: number
+  /** Oylik NYFF admin panelida bo'lsa (`CentralState.hr`) yuborilmaydi — bu va quyidagi oylik maydonlari. */
+  salary?: number
   overtimeRate?: number
   overtimeType?: OvertimeType
   planId?: number | null
@@ -283,7 +284,8 @@ export interface StaffAttendance {
   plan: Plan | null
   days: AttendanceDay[]
   totals: AttendanceTotals
-  salary: SalaryCalc
+  /** `null` — oylik NYFF admin panelida hisoblanadi */
+  salary: SalaryCalc | null
 }
 
 export interface TodayItem {
@@ -427,8 +429,11 @@ export interface TelegramState {
   language: 'uz' | 'ru'
   /** Kelib-ketish xabarlari: hammasi / xodim uchun kuniga faqat birinchi hodisa. */
   eventMode: TelegramEventMode
+  /** umumiy bot bo'lsa — faqat xodimlar */
   subscribers: TelegramSubscriber[]
   pendingMessages: number
+  /** Hamma filial uchun umumiy bot (NYFF admin panelida boshqariladi); `null` — filialning o'z boti. */
+  central: { branchName: string; managers: number } | null
 }
 
 // ---------------------------------------------------------------- settings
@@ -455,4 +460,25 @@ export interface NyffState {
   lastSeenAt: string | null
   /** `network` — internet / markaz yo'q, `unauthorized` — kalit qabul qilinmadi, boshqasi — markaz kodi */
   lastError: string | null
+}
+
+/** `POST /nyff/check`: kalit qaysi filialniki; `changed` — birinchi ulanish yoki boshqa filial. */
+export interface NyffCheck {
+  branchName: string | null
+  changed: boolean
+}
+
+/** `GET /central`: nimalar NYFF admin panelida boshqarilishi. */
+export interface CentralState {
+  /** oylik, ish rejasi, jarima, ruxsat va to'lov — admin panelda; bu dasturda ko'rsatilmaydi */
+  hr: boolean
+  /** davomat admin panelga oxirgi yuborilgan vaqt */
+  syncedAt: string | null
+  /** hali yuborilmagan kelib-ketishlar */
+  pending: number
+  /** umumiy Telegram bot; `null` — filialning o'z boti */
+  bot: { username: string; branchName: string; managers: number } | null
+  branchName: string | null
+  /** markaz oylik ma'lumotlarini qabul qilmadi (sababi) — oylik hozircha shu dasturda */
+  importError: string | null
 }

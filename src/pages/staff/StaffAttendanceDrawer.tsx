@@ -2,8 +2,17 @@ import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CalendarCheck2, Pencil, Printer } from 'lucide-react'
 import { Alert, Badge, Button, Card, Drawer, Form, PaginationBar, Skeleton, Table } from '../../ui'
-import { attendanceApi, errorText, type AttendanceDay, type Segment, type Staff, type StaffAttendance } from '../../api'
+import {
+  attendanceApi,
+  errorText,
+  type AttendanceDay,
+  type SalaryCalc,
+  type Segment,
+  type Staff,
+  type StaffAttendance,
+} from '../../api'
 import { useAsync, usePaged } from '../../lib/hooks'
+import { useCentral } from '../../layout/central'
 import {
   formatDate,
   formatDuration,
@@ -16,7 +25,15 @@ import {
   currentMonth,
   todayTashkent,
 } from '../../lib/format'
-import { AttendanceStatusBadge, DateRangeFields, DayStatusBadge, InfoRow, StaffAvatar, StaffPhoto } from '../../components/common'
+import {
+  AttendanceStatusBadge,
+  DateRangeFields,
+  DayStatusBadge,
+  InfoRow,
+  PayHint,
+  StaffAvatar,
+  StaffPhoto,
+} from '../../components/common'
 import { td, WEEKDAYS } from '../../i18n/enums'
 import { cn } from '../../lib/cn'
 import { t } from '../../i18n'
@@ -89,13 +106,19 @@ function DayRow({ day }: { day: AttendanceDay }) {
   )
 }
 
+/** Jarima ham NYFF admin panelida bo'lsa (`hr`) shu vaqtning o'zi — kechikish va erta ketish — jarimasiz nomlanadi. */
+function penaltyTimeLabel(hr: boolean) {
+  return hr ? t('Kechikish va erta ketish') : t('Jarima vaqti')
+}
+
 function Totals({ data }: { data: StaffAttendance }) {
+  const { hr } = useCentral()
   const { totals } = data
   const cards = [
     { label: t('Ishlagan vaqti'), value: formatDuration(totals.workSeconds), tone: 'text-fg' },
     { label: t('Normal vaqt'), value: formatDuration(totals.normalSeconds), tone: 'text-fg' },
     { label: t("Qo'shimcha ish"), value: `${formatDuration(totals.overtimeSeconds)} · ${totals.overtimeCount}`, tone: 'text-info-soft-fg' },
-    { label: t('Jarima vaqti'), value: formatDuration(totals.penaltySeconds), tone: 'text-danger-soft-fg' },
+    { label: penaltyTimeLabel(hr), value: formatDuration(totals.penaltySeconds), tone: 'text-danger-soft-fg' },
     { label: t("Reja bo'yicha"), value: formatDuration(totals.planSeconds), tone: 'text-fg' },
     { label: t('Kelgan / ish kunlari'), value: `${totals.presentDays} / ${totals.workDays}`, tone: 'text-success-soft-fg' },
   ]
@@ -111,8 +134,7 @@ function Totals({ data }: { data: StaffAttendance }) {
   )
 }
 
-function SalaryCard({ data }: { data: StaffAttendance }) {
-  const { salary } = data
+function SalaryCard({ data, salary }: { data: StaffAttendance; salary: SalaryCalc }) {
   return (
     <Card padded={false}>
       <Card.Header>
@@ -150,9 +172,23 @@ function SalaryCard({ data }: { data: StaffAttendance }) {
   )
 }
 
-/** Chop etish uchun profil: `body` ga to'g'ridan-to'g'ri portal (print CSS faqat shuni qoldiradi). */
-function PrintProfile({ data, from, to }: { data: StaffAttendance; from: string; to: string }) {
-  const { staff, plan, totals, salary } = data
+/**
+ * Chop etish uchun profil: `body` ga to'g'ridan-to'g'ri portal (print CSS faqat shuni qoldiradi).
+ * `salary` — `null` bo'lsa oylik qatorlari chiqmaydi.
+ */
+function PrintProfile({
+  data,
+  salary,
+  from,
+  to,
+}: {
+  data: StaffAttendance
+  salary: SalaryCalc | null
+  from: string
+  to: string
+}) {
+  const { hr } = useCentral()
+  const { staff, plan, totals } = data
   const rows: [string, string][] = [
     [t('Tabel raqami'), String(staff.employeeNo)],
     [t('Telefon'), staff.phone ?? '—'],
@@ -160,8 +196,8 @@ function PrintProfile({ data, from, to }: { data: StaffAttendance; from: string;
     [t('Jinsi'), td('gender', staff.gender)],
     [t('Manzil'), staff.address ?? '—'],
     [t('Ish rejasi'), plan ? `${plan.name} (${plan.checkIn ?? '—'}–${plan.checkOut ?? '—'})` : t('Rejasiz')],
-    [t('Oylik maosh'), formatMoney(staff.salary)],
   ]
+  if (salary) rows.push([t('Oylik maosh'), formatMoney(staff.salary)])
   return createPortal(
     <div className="print-area" style={{ fontFamily: 'Inter, sans-serif', fontSize: 12 }}>
       <div style={{ display: 'flex', gap: 16, alignItems: 'center', borderBottom: '1px solid #ccc', paddingBottom: 12 }}>
@@ -192,13 +228,15 @@ function PrintProfile({ data, from, to }: { data: StaffAttendance; from: string;
             </td>
           </tr>
           <tr>
-            <td style={{ padding: '4px 0', color: '#555' }}>{t('Jarima vaqti')}</td>
+            <td style={{ padding: '4px 0', color: '#555' }}>{penaltyTimeLabel(hr)}</td>
             <td style={{ padding: '4px 0', fontWeight: 600 }}>{formatDuration(totals.penaltySeconds)}</td>
           </tr>
-          <tr>
-            <td style={{ padding: '4px 0', color: '#555' }}>{t('Jami oylik')}</td>
-            <td style={{ padding: '4px 0', fontWeight: 700 }}>{formatMoney(salary.total)}</td>
-          </tr>
+          {salary && (
+            <tr>
+              <td style={{ padding: '4px 0', color: '#555' }}>{t('Jami oylik')}</td>
+              <td style={{ padding: '4px 0', fontWeight: 700 }}>{formatMoney(salary.total)}</td>
+            </tr>
+          )}
         </tbody>
       </table>
     </div>,
@@ -208,7 +246,7 @@ function PrintProfile({ data, from, to }: { data: StaffAttendance; from: string;
 
 /**
  * Xodimning davomati va oylik hisobi (sana oralig'i bo'yicha). Xodimlar ro'yxatidan va
- * ishdan bo'shatilganlar tarixidan ochiladi.
+ * ishdan bo'shatilganlar tarixidan ochiladi. Oylik NYFF admin panelida bo'lsa — faqat davomat.
  */
 export default function StaffAttendanceDrawer({
   staff,
@@ -219,6 +257,7 @@ export default function StaffAttendanceDrawer({
   onHide: () => void
   onEdit?: (staff: Staff) => void
 }) {
+  const { hr } = useCentral()
   const today = todayTashkent()
   const [from, setFrom] = useState(monthStart(currentMonth()))
   const [to, setTo] = useState(today)
@@ -239,7 +278,7 @@ export default function StaffAttendanceDrawer({
 
   const report = useAsync(
     () => (staff ? attendanceApi.staff(staff.id, from, to, includeLeave) : Promise.resolve(undefined)),
-    [staff?.id, from, to, includeLeave],
+    [staff?.id, from, to, includeLeave, hr],
   )
 
   useEffect(() => {
@@ -255,6 +294,7 @@ export default function StaffAttendanceDrawer({
 
   // Boshqa xodim ochilganda oldingisining ma'lumoti bir lahza ham ko'rinmasin.
   const data = report.data && report.data.staff.id === staff?.id ? report.data : undefined
+  const salary = hr ? null : (data?.salary ?? null)
   // Yangi kun tepada; xodim tizimda bo'lmagan kunlar ko'rsatilmaydi; uzun oraliq sahifalanadi
   const days = useMemo(() => (data ? data.days.filter((day) => day.status !== 'inactive').reverse() : []), [data])
   const dayPages = usePaged(days, DAYS_PER_PAGE, `${staff?.id}|${from}|${to}`)
@@ -324,10 +364,24 @@ export default function StaffAttendanceDrawer({
           </div>
         ) : (
           <>
-            <div className="grid gap-3 lg:grid-cols-[150px_minmax(0,1fr)_300px]">
+            <div
+              className={cn(
+                'grid gap-3',
+                salary ? 'lg:grid-cols-[150px_minmax(0,1fr)_300px]' : 'sm:grid-cols-[150px_minmax(0,1fr)]',
+              )}
+            >
               <StaffPhoto staff={data.staff} className="max-w-36 self-start lg:max-w-none" />
-              <Totals data={data} />
-              <SalaryCard data={data} />
+              {salary ? (
+                <>
+                  <Totals data={data} />
+                  <SalaryCard data={data} salary={salary} />
+                </>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  <Totals data={data} />
+                  <PayHint />
+                </div>
+              )}
             </div>
 
             {data.plan && (
@@ -385,7 +439,7 @@ export default function StaffAttendanceDrawer({
           </>
         )}
       </div>
-      {printing && data && <PrintProfile data={data} from={from} to={to} />}
+      {printing && data && <PrintProfile data={data} salary={salary} from={from} to={to} />}
     </Drawer>
   )
 }

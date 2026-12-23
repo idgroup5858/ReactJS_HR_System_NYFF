@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ThemeProvider } from './theme/ThemeProvider'
 import { ConfirmProvider, PhotoViewerProvider, Spinner, ToastProvider } from './ui'
 import AppShell from './layout/AppShell'
+import { PayRoute } from './layout/central'
 import LoginPage from './pages/auth/LoginPage'
 
 // Sahifalar alohida bo'laklarda yuklanadi — birinchi ochilish tezroq.
@@ -39,9 +40,11 @@ export default function App() {
                     <Route index element={<HomePage />} />
                     <Route path="attendance" element={<AttendancePage />} />
                     <Route path="staff" element={<StaffPage />} />
-                    <Route path="plans" element={<PlansPage />} />
-                    <Route path="penalties" element={<PenaltiesPage />} />
-                    <Route path="finance" element={<FinancePage />} />
+                    <Route element={<PayRoute />}>
+                      <Route path="plans" element={<PlansPage />} />
+                      <Route path="penalties" element={<PenaltiesPage />} />
+                      <Route path="finance" element={<FinancePage />} />
+                    </Route>
                     <Route path="devices" element={<DevicesPage />} />
                     <Route path="telegram" element={<TelegramPage />} />
                     <Route path="settings" element={<SettingsPage />} />

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ElementType, type ReactNode } from 'react'
 import { UserRound, ZoomIn } from 'lucide-react'
 import { cn } from '../lib/cn'
-import { Badge, Card, Form, usePhotoViewer } from '../ui'
+import { Alert, Badge, Card, Form, usePhotoViewer } from '../ui'
 import type { BadgeTone } from '../ui/Badge'
 import { staffApi, type AttendanceStatus, type DayStatus, type DeviceSyncStatus } from '../api'
 import { td } from '../i18n/enums'
@@ -312,6 +312,15 @@ export function InfoRow({ label, children, className }: { label: ReactNode; chil
       <span className="text-muted">{label}</span>
       <span className="min-w-0 text-right font-medium text-fg">{children}</span>
     </div>
+  )
+}
+
+/** Oylik maydonlari o'rnida: ular endi NYFF admin panelida (`useCentral().hr`). */
+export function PayHint({ className }: { className?: string }) {
+  return (
+    <Alert variant="info" className={className}>
+      {t("Oylik va ish rejasi NYFF admin panelida belgilanadi — «HR davomat» bo'limida.")}
+    </Alert>
   )
 }
 

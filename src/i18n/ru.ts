@@ -81,10 +81,10 @@ const ru: Record<string, string> = {
   "Dushanba": "Понедельник",
   "Eksport uchun ma'lumot yo'q": "Нет данных для экспорта",
   "Erkak": "Мужской",
-  "Eski havola ishlamay qoladi. Avval obuna bo'lganlar obunasi saqlanadi.":
-    "Старая ссылка перестанет работать. Уже подписавшиеся останутся подписаны.",
-  "Eski havola ishlamay qoladi. Xodim avval obuna bo'lgan bo'lsa, obunasi saqlanadi.":
-    "Старая ссылка перестанет работать. Если сотрудник уже подписан, подписка сохранится.",
+  "Eski havola ishlamay qoladi, ulangan rahbarlar ham uziladi — ular yangi havolada qayta Start bosishi kerak.":
+    "Старая ссылка перестанет работать, подключённые руководители отключатся — им нужно снова нажать Start по новой ссылке.",
+  "Eski havola ishlamay qoladi, xodimning obunasi ham bekor bo'ladi — u yangi havolada qayta Start bosishi kerak.":
+    "Старая ссылка перестанет работать, подписка сотрудника тоже отменится — ему нужно снова нажать Start по новой ссылке.",
   "Excel": "Excel",
   "FaceID davomat": "Учёт посещаемости FaceID",
   "FaceID terminallari: ulanish, tugmalar va sinxronlash": "Терминалы FaceID: подключение, кнопки и синхронизация",
@@ -595,6 +595,14 @@ const ru: Record<string, string> = {
   "Baribir saqlash": "Всё равно сохранить",
   "Markazga ulanib bo'lmadi. Manzil va internetni tekshiring — baribir saqlasangiz, internet bo'lganda o'zi ulanadi.":
     "Не удалось подключиться к центру. Проверьте адрес и интернет — если всё равно сохранить, подключится сам, когда появится интернет.",
+  "Bu kompyuter «{branch}» filialidami?": "Этот компьютер в филиале «{branch}»?",
+  "Kiritilgan kalit shu filialniki. Bu yerdagi xodimlar, ularning davomati va oyligi NYFF admin panelda shu filialga yoziladi.":
+    "Введён ключ этого филиала. Сотрудники отсюда, их посещаемость и зарплата будут записаны в админ-панели NYFF на этот филиал.",
+  "Ha, ulash": "Да, подключить",
+  "Oylik ma'lumotlarini admin panel qabul qilmadi ({code}) — oylik hozircha shu dasturda. Dastur o'zi qayta urinadi.":
+    "Админ-панель не приняла данные о зарплате ({code}) — зарплата пока в этой программе. Программа попробует снова сама.",
+  "Oylik ma'lumotlari NYFF admin paneliga ko'chyapti — birozdan keyin o'chiring":
+    "Данные о зарплате переносятся в админ-панель NYFF — удалите немного позже",
   "Ulandi — {branch}": "Подключено — {branch}",
   "Saqlandi — internet bo'lganda markazga o'zi ulanadi": "Сохранено — подключится к центру сам, когда появится интернет",
   "Markaz javob berdi — {branch}": "Центр ответил — {branch}",
@@ -616,13 +624,51 @@ const ru: Record<string, string> = {
     "Центр не принял ключ — скопируйте новый HR-ключ в админ-панели NYFF и введите его.",
   "Markaz xatosi: {code}": "Ошибка центра: {code}",
   // NYFF xato kodlari (API.md → "Xato kodlari")
-  "Server manzili noto'g'ri — masalan: https://newyork24.uz": "Неверный адрес сервера — например: https://newyork24.uz",
+  "Server manzili noto'g'ri — masalan: https://fast.newyork24.uz": "Неверный адрес сервера — например: https://fast.newyork24.uz",
   "HR kaliti noto'g'ri — NYFF admin panel → Filiallar → «HR kaliti» dan nusxalang":
     "Неверный HR-ключ — скопируйте его в админ-панели NYFF → Филиалы → «HR-ключ»",
   "Markaz bu kalitni qabul qilmadi — NYFF admin paneldan yangisini nusxalang":
     "Центр не принял этот ключ — скопируйте новый в админ-панели NYFF",
   "Markazga ulanib bo'lmadi — manzil va internetni tekshiring": "Не удалось подключиться к центру — проверьте адрес и интернет",
   "NYFF ulanmagan": "NYFF не подключён",
+  "Buni NYFF admin panelida o'zgartiring — «HR davomat» bo'limida":
+    "Измените это в админ-панели NYFF — в разделе «HR посещаемость»",
+  "Botni NYFF admin panelida sozlang — «AI → Telegram → HR boti» bo'limida":
+    "Настройте бота в админ-панели NYFF — в разделе «AI → Telegram → HR-бот»",
+  // Oylik va bot NYFF admin panelida (GET /central)
+  "Oylik va ish rejasi NYFF admin panelida belgilanadi — «HR davomat» bo'limida.":
+    "Зарплата и график задаются в админ-панели NYFF — в разделе «HR посещаемость».",
+  "Ishlayotganlar": "Работающие",
+  "Xodim terminallardan o'chiriladi, tarixi saqlanadi. Keyin «Xodimlar → Ishdan bo'shatilganlar» bo'limidan qayta tiklash mumkin.":
+    "Сотрудник будет удалён с терминалов, история сохранится. Восстановить можно в разделе «Сотрудники → Уволенные».",
+  "Terminalda avvaldan bor xodimlar yuz rasmi bilan tizimga qo'shiladi. Oylik va ish rejasi NYFF admin panelida belgilanadi.":
+    "Сотрудники, уже заведённые в терминале, будут добавлены вместе с фото лица. Зарплата и график задаются в админ-панели NYFF.",
+  "{name} tizimdan va barcha terminallardan o'chiriladi. Tarixni saqlash uchun «Ishdan bo'shatish» dan foydalaning.":
+    "{name} будет удалён(а) из системы и со всех терминалов. Чтобы сохранить историю, используйте «Уволить».",
+  "Kechikish va erta ketish": "Опоздания и ранние уходы",
+  "Umumiy bot": "Общий бот",
+  "Filial": "Филиал",
+  "Rahbarlar": "Руководители",
+  "{n} ta": "{n}",
+  "Hali yo'q": "Пока нет",
+  "Bot hamma filial uchun bitta. U NYFF admin panelida boshqariladi: «AI → Telegram → HR boti».":
+    "Бот один на все филиалы. Он управляется в админ-панели NYFF: «AI → Telegram → HR-бот».",
+  "Obuna bo'lgan xodimlar": "Подписанные сотрудники",
+  "Xodimga shaxsiy havolasini yuboring — ochib Start bosgach shu yerda paydo bo'ladi. Havola «Xodimlar» bo'limida, xodim amallari menyusida.":
+    "Отправьте сотруднику его личную ссылку — когда он откроет её и нажмёт Start, появится здесь. Ссылка — в разделе «Сотрудники», в меню действий сотрудника.",
+  "Telegram xabarlari tili NYFF admin panelida sozlanadi.": "Язык сообщений Telegram настраивается в админ-панели NYFF.",
+  "New York Fast Food markazi — kassir smenasi va xodimlar davomati":
+    "Центр New York Fast Food — смена кассира и посещаемость сотрудников",
+  "Davomat NYFF admin panelga yuborilmoqda": "Посещаемость отправляется в админ-панель NYFF",
+  "Oylik va ish rejasi ham o'sha yerda — «HR davomat» bo'limida.": "Зарплата и график тоже там — в разделе «HR посещаемость».",
+  "Hali yuborilmagan": "Ещё не отправлялась",
+  "Yuborilishini kutmoqda": "Ожидают отправки",
+  "Davomat va Kirish / Chiqish hodisalari NYFF admin panelga bormay qoladi. Oylik bo'limlari shu dasturda qayta ochiladi: admin panelda kiritilganlar bu yerda bo'lmaydi, bu yerda kiritilgani ham admin panelga o'tmaydi. Filialda FaceID tekshiruvi yoqilgan bo'lsa, kassirlar smena ocholmay qoladi.":
+    "Посещаемость и события «Вход» / «Выход» перестанут отправляться в админ-панель NYFF. Разделы зарплаты снова откроются в этой программе: внесённого в админ-панели здесь не будет, а внесённое здесь не попадёт в админ-панель. Если в филиале включена проверка FaceID, кассиры не смогут открыть смену.",
+  "Xodimlar ro'yxati va ularning kelib-ketishi NYFF admin panelga yuboriladi — kassir smenasi, davomat va oylik uchun. Rasmlar yuborilmaydi.":
+    "Список сотрудников и их приходы и уходы отправляются в админ-панель NYFF — для смены кассира, посещаемости и зарплаты. Фото не отправляются.",
+  "Ulansangiz, xodimlarning kelib-ketishi NYFF markaziga yuboriladi. Admin panelda «HR davomat» bo'limi bo'lsa, xodimlar ro'yxati, oylik va to'lovlar ham o'sha yerga o'tadi. Rasmlar yuborilmaydi.":
+    "После подключения приходы и уходы сотрудников отправляются в центр NYFF. Если в админ-панели есть раздел «HR посещаемость», туда же перейдут список сотрудников, зарплаты и выплаты. Фото не отправляются.",
   // Oy nomlari (formatMonth)
   "Yanvar": "Январь",
   "Fevral": "Февраль",

@@ -76,11 +76,14 @@ const ERROR_CODES: Record<string, string> = {
   TELEGRAM_TOKEN_INVALID: t("Bot tokeni noto'g'ri"),
   TELEGRAM_NOT_CONFIGURED: t('Telegram bot ulanmagan'),
   STAFF_DISMISSED: t("Xodim ishdan bo'shatilgan"),
-  NYFF_INVALID_URL: t("Server manzili noto'g'ri — masalan: https://newyork24.uz"),
+  NYFF_INVALID_URL: t("Server manzili noto'g'ri — masalan: https://fast.newyork24.uz"),
   NYFF_INVALID_KEY: t("HR kaliti noto'g'ri — NYFF admin panel → Filiallar → «HR kaliti» dan nusxalang"),
   NYFF_KEY_REJECTED: t('Markaz bu kalitni qabul qilmadi — NYFF admin paneldan yangisini nusxalang'),
   NYFF_UNREACHABLE: t("Markazga ulanib bo'lmadi — manzil va internetni tekshiring"),
   NYFF_NOT_CONFIGURED: t('NYFF ulanmagan'),
+  HR_CENTRAL: t("Buni NYFF admin panelida o'zgartiring — «HR davomat» bo'limida"),
+  HR_MOVING: t("Oylik ma'lumotlari NYFF admin paneliga ko'chyapti — birozdan keyin o'chiring"),
+  TELEGRAM_CENTRAL: t("Botni NYFF admin panelida sozlang — «AI → Telegram → HR boti» bo'limida"),
 }
 
 export function errorCodeLabel(code: string | undefined): string | undefined {
